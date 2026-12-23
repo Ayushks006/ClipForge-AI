@@ -82,19 +82,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => handleItemClick('/dashboard')}
           className="flex items-center gap-3 text-left group focus:outline-none"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-electric-600 via-electric-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-electric-600/30 group-hover:scale-105 transition-transform duration-200">
+          <div className="w-9 h-9 rounded-sm bg-electric-500 flex items-center justify-center text-charcoal-950">
             <Zap className="w-5 h-5 fill-white text-white" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-white group-hover:text-electric-300 transition-colors">
+              <span className="font-display text-lg tracking-tight text-slate-50">
                 ClipForge
               </span>
               <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-electric-500/20 text-electric-400 border border-electric-500/30">
                 AI
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Autonomous Video Engine</p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Creator Studio</p>
           </div>
         </button>
       </div>
@@ -115,9 +115,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     key={item.path}
                     onClick={() => handleItemClick(item.path)}
                     className={cn(
-                      'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group text-left',
+                      'w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150 group text-left border-l-2 border-transparent',
                       isActive
-                        ? 'bg-electric-600/15 text-electric-400 border border-electric-500/30 shadow-sm'
+                        ? 'bg-charcoal-850 text-slate-50 border-l-electric-500'
                         : 'text-slate-400 hover:text-slate-100 hover:bg-charcoal-850'
                     )}
                   >
@@ -147,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Plan Status Card */}
       {user && (
-        <div className="p-3 mx-3 mb-3 rounded-xl bg-charcoal-900 border border-slate-800/80 shadow-md">
+        <div className="p-3 mx-3 mb-3 rounded-md bg-charcoal-900 border border-slate-800">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-400 font-medium flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-electric-400" />
@@ -166,7 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* User Footer */}
       <div className="p-3 border-t border-slate-800/80 bg-charcoal-900/60 flex items-center justify-between">
         <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-electric-500 to-violet-600 flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-inner">
+          <div className="w-8 h-8 rounded-sm bg-charcoal-700 flex items-center justify-center text-slate-50 font-bold text-xs shrink-0">
             {user ? user.name.slice(0, 2).toUpperCase() : 'CF'}
           </div>
           <div className="overflow-hidden">

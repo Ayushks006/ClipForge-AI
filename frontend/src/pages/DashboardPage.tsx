@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
-import { Badge, ViralScoreBadge, PlatformBadge } from '@/components/common/Badge';
+import { Badge, AiScoreBadge, PlatformBadge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { VideoPlayer } from '@/components/common/VideoPlayer';
 import { ConfirmationModal } from '@/components/common/ConfirmationModal';
@@ -46,15 +46,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   // Real calculations
   const totalClips = clips.length;
-  const clipsWithViralScore = clips.filter((c) => typeof c.viralScore === 'number' && c.viralScore > 0);
-  const avgViralScore =
-    clipsWithViralScore.length > 0
+  const clipsWithAiScore = clips.filter((c) => typeof c.aiScore === 'number' && c.aiScore > 0);
+  const avgAiScore =
+    clipsWithAiScore.length > 0
       ? (
-          clipsWithViralScore.reduce((sum, c) => sum + (c.viralScore || 0), 0) /
-          clipsWithViralScore.length
+          clipsWithAiScore.reduce((sum, c) => sum + (c.aiScore || 0), 0) /
+          clipsWithAiScore.length
         ).toFixed(1)
       : 'N/A';
-  const hoursSaved = (totalClips * 0.5).toFixed(1);
+  const completedProjects = projects.filter((p) => p.status === 'completed').length;
+  const failedProjects = projects.filter((p) => p.status === 'failed' || p.status === 'cancelled');
 
   const handleEditClip = (clip: any) => {
     setActiveClip(clip);
@@ -87,8 +88,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Welcome back, {user?.name.split(' ')[0] || 'Creator'} 👋
+            <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
+              {user?.name.split(' ')[0] || 'Creator'}&rsquo;s studio
             </h1>
             <Badge variant="secondary" size="sm">
               {(user?.plan || 'Free').toUpperCase()} TIER
@@ -97,7 +98,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <p className="text-sm text-slate-400 mt-1">
             {connectedAccounts.length > 0
               ? `Your pipeline is connected across ${connectedAccounts.length} channel(s).`
-              : 'Autonomous video production and multi-platform distribution.'}
+              : 'Your projects, clips, and processing pipeline at a glance.'}
           </p>
         </div>
 
@@ -127,17 +128,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         <Card className="p-5 bg-charcoal-900/80 border-slate-800/80">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Total Short Views
+              Source Projects
             </span>
             <div className="w-8 h-8 rounded-lg bg-electric-500/10 flex items-center justify-center text-electric-400">
               <Eye className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-white">0</span>
-            <span className="text-xs font-medium text-slate-500">Live Telemetry</span>
+            <span className="font-display text-3xl text-slate-50">{projects.length}</span>
+            <span className="text-xs font-medium text-slate-400">{completedProjects} completed</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Direct from connected social channels</p>
+          <p className="text-[11px] text-slate-400 mt-1">{activeProjects.length} in progress · {failedProjects.length} need attention</p>
         </Card>
 
         {/* Clips Generated */}
@@ -163,46 +164,46 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </p>
         </Card>
 
-        {/* Average Viral Score */}
+        {/* Average AI Score */}
         <Card className="p-5 bg-charcoal-900/80 border-slate-800/80">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Avg. Viral Score
+              Avg. AI Score
             </span>
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
               <Flame className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-white">{avgViralScore}</span>
-            {avgViralScore !== 'N/A' && <span className="text-xs font-bold text-amber-400">/ 100</span>}
+            <span className="text-2xl font-black text-white">{avgAiScore}</span>
+            {avgAiScore !== 'N/A' && <span className="text-xs font-bold text-amber-400">/ 100</span>}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Gemini multimodal retention scoring</p>
+          <p className="text-[11px] text-slate-400 mt-1">Estimate from clip selection, not a guarantee</p>
         </Card>
 
-        {/* Editing Time Saved */}
+        {/* Scheduled Posts */}
         <Card className="p-5 bg-charcoal-900/80 border-slate-800/80">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Editing Time Saved
+              Scheduled Posts
             </span>
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-white">{hoursSaved} hrs</span>
+            <span className="font-display text-3xl text-slate-50">{scheduledPosts.length}</span>
             <span className="text-xs font-bold text-emerald-400">
-              {totalClips > 0 ? `~${Math.round(totalClips * 30)}m saved` : '0 mins'}
+              {connectedAccounts.length} connected channel(s)
             </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Estimated 30 mins saved per rendered clip</p>
+          <p className="text-[11px] text-slate-400 mt-1">From your publishing calendar</p>
         </Card>
       </div>
 
       {/* Active Pipeline Status (Only shown if video is actively processing in backend) */}
       {activeProjects.length > 0 && (
-        <Card className="p-5 bg-gradient-to-r from-charcoal-900 via-charcoal-850 to-charcoal-900 border-electric-500/30 shadow-lg">
+        <Card className="p-5 bg-charcoal-900 border-electric-500/40">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-electric-500/20 text-electric-400 flex items-center justify-center shrink-0">
@@ -218,7 +219,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   </span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Multimodal analysis: detecting scene cuts, audio peaks, and viral moments.
+                  {({
+                    probing: 'Checking your video file…',
+                    transcribing: 'Transcribing speech with Whisper…',
+                    selecting_clips: 'Selecting the best moments from the transcript…',
+                    rendering: 'Rendering clips and burning in subtitles…',
+                    saving: 'Saving your clips…',
+                  } as Record<string, string>)[activeProjects[0].processingStage || ''] ||
+                    'Analyzing your video…'}
                 </p>
               </div>
             </div>
@@ -240,7 +248,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
           <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
             <div
-              className="bg-gradient-to-r from-electric-500 via-sky-400 to-violet-500 h-full rounded-full transition-all duration-300"
+              className="bg-electric-500 h-full transition-all duration-300"
               style={{ width: `${activeProjects[0].progressPercent || 15}%` }}
             />
           </div>
@@ -248,17 +256,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       )}
 
       {/* Quick Launch Callout */}
-      <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-electric-950/40 via-charcoal-900 to-violet-950/40 border border-slate-800 relative overflow-hidden">
+      <div className="rounded-lg p-6 sm:p-8 bg-charcoal-900 border border-slate-800">
         <div className="relative z-10 max-w-2xl">
           <Badge variant="primary" className="mb-3">
-            INSTANT HIGHLIGHT EXTRACTOR
+            NEW PROJECT
           </Badge>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white mb-2">
-            Have a new podcast or YouTube video to clip?
+          <h2 className="font-display text-2xl sm:text-3xl text-slate-50 mb-2">
+            Have a new recording to clip?
           </h2>
           <p className="text-sm text-slate-300 mb-6 leading-relaxed">
-            Paste a link or upload an MP4. ClipForge AI analyzes speech transcripts, scene dynamics,
-            auto-crops to 9:16 vertical, and generates dynamic animated subtitles.
+            Upload a video you own. ClipForge transcribes it, selects moments from the transcript,
+            renders your chosen format, and burns in word-timed subtitles.
           </p>
           <Button
             variant="glow"
@@ -266,7 +274,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             rightIcon={<ArrowRight className="w-4 h-4" />}
             onClick={() => onNavigate('/create')}
           >
-            Launch Video Import
+            Create clips
           </Button>
         </div>
       </div>
@@ -275,8 +283,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-white">Recent Generated Clips</h2>
-            <p className="text-xs text-slate-400">AI-curated shorts ready for review and publishing</p>
+            <h2 className="font-display text-2xl text-slate-50">Recent clips</h2>
+            <p className="text-xs text-slate-400">Real rendered clips, ready for review</p>
           </div>
           {clips.length > 0 && (
             <Button variant="ghost" size="sm" onClick={() => onNavigate('/content')}>
@@ -303,7 +311,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 <div>
                   <div className="aspect-[16/10] bg-charcoal-950 border-b border-slate-800 relative flex flex-col justify-between p-4 overflow-hidden">
                     {(clip.videoUrl || clip.videoPath) && (
-                      <div className="absolute inset-0 bg-charcoal-950/80 flex items-center justify-center z-0">
+                      <video
+                        src={clip.videoUrl || clip.videoPath}
+                        preload="metadata"
+                        muted
+                        playsInline
+                        className="absolute inset-0 w-full h-full object-cover opacity-70"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {(clip.videoUrl || clip.videoPath) && (
+                      <div className="absolute inset-0 flex items-center justify-center z-0">
                         <button
                           type="button"
                           onClick={() => setPreviewClip(clip)}
@@ -315,7 +333,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       </div>
                     )}
                     <div className="flex items-center justify-between relative z-10">
-                      <ViralScoreBadge score={clip.viralScore || 0} />
+                      <AiScoreBadge score={clip.aiScore || 0} />
                       <span className="text-[10px] font-mono font-semibold bg-black/60 text-slate-300 px-2 py-0.5 rounded">
                         {formatDuration(clip.duration)}
                       </span>
@@ -343,8 +361,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       {clip.title}
                     </h3>
                     <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                      {clip.description || clip.summary || 'Ready for review in AI Studio'}
+                      {clip.selectionReason || clip.description || clip.summary || 'Ready for review in AI Studio'}
                     </p>
+                    {typeof clip.startSeconds === 'number' && typeof clip.endSeconds === 'number' && (
+                      <p className="font-mono text-[11px] text-slate-400">
+                        {formatDuration(Math.round(clip.startSeconds))}–{formatDuration(Math.round(clip.endSeconds))}
+                        {clip.selectionMethod ? ` · ${clip.selectionMethod}` : ''}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {(clip.targetPlatforms || ['youtube']).map((p) => (
@@ -407,7 +431,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </div>
             <div className="w-full flex items-center justify-between pt-4 mt-4 border-t border-slate-800 text-xs">
               <span className="text-slate-400">
-                Viral Score: <span className="text-white font-bold">{previewClip.viralScore}/100</span>
+                AI Score: <span className="text-white font-bold">{previewClip.aiScore}/100</span>
               </span>
               <Button
                 variant="glow"
@@ -455,7 +479,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </div>
 
           {connectedAccounts.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-charcoal-850/60 border border-slate-800 text-center space-y-3">
+            <div className="p-6 rounded-lg bg-charcoal-850/60 border border-slate-800 text-center space-y-3">
               <Share2 className="w-8 h-8 text-slate-500 mx-auto" />
               <p className="text-xs font-semibold text-slate-300">No social accounts connected yet</p>
               <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
@@ -514,7 +538,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </div>
 
           {scheduledPosts.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-charcoal-850/60 border border-slate-800 text-center space-y-3">
+            <div className="p-6 rounded-lg bg-charcoal-850/60 border border-slate-800 text-center space-y-3">
               <Calendar className="w-8 h-8 text-slate-500 mx-auto" />
               <p className="text-xs font-semibold text-slate-300">No scheduled posts yet</p>
               <p className="text-[11px] text-slate-500 max-w-xs mx-auto">

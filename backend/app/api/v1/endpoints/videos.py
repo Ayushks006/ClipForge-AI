@@ -40,12 +40,20 @@ def extract_youtube_video_id(url: str) -> Optional[str]:
 
 
 @router.get("/", response_model=StandardResponse)
-async def list_videos():
-    """List ingested video projects."""
-    return StandardResponse(
-        message="Retrieved video projects",
-        data=[]
-    )
+async def list_videos(user: AuthenticatedUser = Depends(get_current_user)):
+    """List the authenticated user's video projects from Firestore."""
+    db = _get_firestore_client()
+    if not db:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Firestore is not configured on the backend.",
+        )
+    projects = []
+    query = db.collection("videoProjects").where("userId", "==", user.uid)
+    for doc in query.stream():
+        data = doc.to_dict() or {}
+        projects.append({"id": doc.id, "projectId": doc.id, **data})
+    return StandardResponse(message="Retrieved video projects", data=projects)
 
 
 @router.get("/youtube/metadata", response_model=StandardResponse)
@@ -124,6 +132,7 @@ async def upload_video_file(
     project_id: Optional[str] = Form(None),
     title: Optional[str] = Form(None),
     aspect_ratio: Optional[str] = Form("9:16"),
+    subtitle_preset: Optional[str] = Form(None),
     user: AuthenticatedUser = Depends(get_current_user),
 ):
     """
@@ -141,7 +150,31 @@ async def upload_video_file(
             detail=f"Unsupported format '{ext}'. Supported video formats: {', '.join(sorted(ALLOWED_EXTENSIONS))}",
         )
 
+    # Validate client-supplied identifiers/options before they reach file
+    # paths or FFmpeg. Project IDs come from Firestore document IDs.
+    if project_id and not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", project_id):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid project_id.")
+    if (aspect_ratio or "9:16") not in {"9:16", "1:1", "16:9"}:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid aspect_ratio.")
+    if subtitle_preset and subtitle_preset not in {
+        "sub_hormozi", "sub_karaoke", "sub_minimal", "sub_cyber"
+    }:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid subtitle_preset.")
+
     assigned_project_id = project_id or f"proj_{uuid.uuid4().hex[:10]}"
+
+    # If the frontend already created the project document, it must belong
+    # to the authenticated user; otherwise one user could process into
+    # another user's project.
+    db = _get_firestore_client()
+    if db and project_id:
+        doc = db.collection("videoProjects").document(assigned_project_id).get()
+        if doc.exists and (doc.to_dict() or {}).get("userId") != user.uid:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Unauthorized: project belongs to another user.",
+            )
+
     safe_filename = f"{assigned_project_id}_{os.path.basename(file.filename)}"
     staging_path = os.path.join(UPLOADS_DIR, safe_filename)
 
@@ -170,6 +203,7 @@ async def upload_video_file(
         user_id=user.uid,
         original_title=title or file.filename,
         aspect_ratio=aspect_ratio or "9:16",
+        subtitle_preset=subtitle_preset,
     )
 
     return StandardResponse(

@@ -8,6 +8,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   updateProfile,
   type FirebaseUser,
@@ -23,6 +24,7 @@ interface AuthContextType {
   loginWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string, name: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => void;
 }
@@ -126,6 +128,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await ensureUserProfile(credential.user);
   };
 
+  const resetPassword = async (email: string): Promise<void> => {
+    if (!auth || !isFirebaseConfigured) {
+      throw new Error(
+        'Firebase Authentication is not configured. Please add your VITE_FIREBASE_API_KEY and credentials to frontend/.env.'
+      );
+    }
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
   const logout = async (): Promise<void> => {
     if (auth && isFirebaseConfigured) {
       await signOut(auth);
@@ -150,6 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithEmail,
         registerWithEmail,
         loginWithGoogle,
+        resetPassword,
         logout,
         updateUser,
       }}

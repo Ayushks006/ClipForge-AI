@@ -50,7 +50,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
             Workspace Settings
           </h1>
           <p className="text-sm text-slate-400 mt-1">
@@ -218,7 +218,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
             <div>
               <p className="text-xs font-bold text-white">Weekly Performance Digest</p>
               <p className="text-[11px] text-slate-400">
-                Weekly recap of cross-platform views and viral velocity.
+                Weekly recap of your projects and clips.
               </p>
             </div>
             <Switch checked={notifyWeeklyDigest} onChange={setNotifyWeeklyDigest} />

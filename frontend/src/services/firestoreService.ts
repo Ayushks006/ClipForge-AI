@@ -211,6 +211,7 @@ export function subscribeToGeneratedClips(
           description: raw.description || raw.summary || '',
           summary: raw.description || raw.summary || '',
           duration: raw.duration || 0,
+          aiScore: typeof raw.aiScore === 'number' ? raw.aiScore : (typeof raw.viralScore === 'number' ? raw.viralScore : undefined),
           transcript: raw.transcript || '',
           suggestedTitles: raw.suggestedTitles || [],
           suggestedCaptions: raw.suggestedCaptions || {},
@@ -239,7 +240,7 @@ export async function createGeneratedClip(
     description: string;
     duration: number;
     videoPath: string;
-    viralScore?: number;
+    aiScore?: number;
     hookQuality?: 'Exceptional' | 'Strong' | 'Average' | 'Needs Work';
     status?: 'draft' | 'rendered' | 'scheduled' | 'published';
     transcript?: string;

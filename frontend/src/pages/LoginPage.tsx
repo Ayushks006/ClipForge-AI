@@ -12,6 +12,8 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
+  CheckCircle2,
+  ArrowLeft,
   Info,
 } from 'lucide-react';
 
@@ -20,13 +22,18 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
-  const { loginWithEmail, loginWithGoogle, isConfigured } = useAuth();
+  const { loginWithEmail, loginWithGoogle, resetPassword, isConfigured } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showResetForm, setShowResetForm] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [isResetLoading, setIsResetLoading] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +48,36 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
       setErrorMessage(getAuthErrorMessage(err));
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const openResetForm = () => {
+    setResetEmail(email);
+    setResetError(null);
+    setResetSuccess(null);
+    setShowResetForm(true);
+  };
+
+  const handleResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isResetLoading) return;
+    const trimmed = resetEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setResetError('Please enter a valid email address.');
+      return;
+    }
+    setResetError(null);
+    setResetSuccess(null);
+    setIsResetLoading(true);
+    try {
+      await resetPassword(trimmed);
+      setResetSuccess(
+        `If an account exists for ${trimmed}, a password reset email has been requested. Check your inbox and spam folder.`
+      );
+    } catch (err: any) {
+      setResetError(getAuthErrorMessage(err));
+    } finally {
+      setIsResetLoading(false);
     }
   };
 
@@ -79,9 +116,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               </span>
             </div>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Welcome Back</h1>
+          <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">Welcome Back</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Sign in to access your autonomous video workspace
+            Sign in to your creator studio
           </p>
         </div>
 
@@ -98,7 +135,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
           </div>
         )}
 
-        <Card className="p-8 bg-charcoal-900/90 border-slate-800 shadow-2xl backdrop-blur-xl">
+        <Card className="p-8 bg-charcoal-900/90 border-slate-800">
           {/* Error Banner */}
           {errorMessage && (
             <div className="mb-5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-2.5 text-xs text-red-300">
@@ -107,6 +144,58 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             </div>
           )}
 
+          {showResetForm ? (
+            <form onSubmit={handleResetSubmit} className="space-y-4" noValidate>
+              <div>
+                <h2 className="font-display text-2xl text-slate-50">Reset your password</h2>
+                <p className="text-sm text-slate-400 mt-1">
+                  Enter the email for your ClipForge account and Firebase will send a reset link.
+                </p>
+              </div>
+              {resetSuccess && (
+                <div role="status" className="p-3 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5 text-xs text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+                  <p className="leading-relaxed">{resetSuccess}</p>
+                </div>
+              )}
+              {resetError && (
+                <div role="alert" className="p-3 rounded-md bg-red-500/10 border border-red-500/30 flex items-start gap-2.5 text-xs text-red-300">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+                  <p className="leading-relaxed">{resetError}</p>
+                </div>
+              )}
+              <Input
+                label="Account Email"
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="alex@creatorstudio.io"
+                leftIcon={<Mail className="w-4 h-4" />}
+                autoComplete="email"
+                disabled={isResetLoading}
+                required
+              />
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                isLoading={isResetLoading}
+                disabled={isResetLoading}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                {isResetLoading ? 'Sending reset email…' : 'Send reset email'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setShowResetForm(false)}
+                disabled={isResetLoading}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 disabled:opacity-50"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to sign in
+              </button>
+            </form>
+          ) : (
+            <>
           {/* Google Sign-In Button */}
           <button
             type="button"
@@ -195,11 +284,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               </label>
               <button
                 type="button"
-                onClick={() =>
-                  alert(
-                    'Password reset emails are delivered through Firebase Auth. Configure email templates in Firebase Console > Authentication > Templates.'
-                  )
-                }
+                onClick={openResetForm}
                 className="text-electric-400 hover:underline"
               >
                 Forgot password?
@@ -218,6 +303,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               Sign In to Workspace
             </Button>
           </form>
+
+            </>
+          )}
 
           <div className="mt-6 pt-6 border-t border-slate-800 text-center">
             <p className="text-xs text-slate-400">

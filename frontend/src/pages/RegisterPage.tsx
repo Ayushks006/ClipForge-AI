@@ -87,9 +87,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
               </span>
             </div>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Create Your Account</h1>
+          <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">Create Your Account</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Get 30 free AI video credits to start producing viral shorts
+            Create a free account to start clipping your recordings
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
           </div>
         )}
 
-        <Card className="p-8 bg-charcoal-900/90 border-slate-800 shadow-2xl backdrop-blur-xl">
+        <Card className="p-8 bg-charcoal-900/90 border-slate-800">
           {/* Error Banner */}
           {errorMessage && (
             <div className="mb-5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-2.5 text-xs text-red-300">

@@ -58,7 +58,7 @@ export interface VideoClip {
   startTime: number;
   endTime: number;
   duration: number;
-  viralScore: number; // 0-100
+  aiScore: number; // 0-100
   hookQuality: 'Exceptional' | 'Strong' | 'Average' | 'Needs Work';
   aspectRatio: AspectRatio;
   videoUrl: string;
@@ -125,7 +125,7 @@ export interface AnalyticsSummary {
   totalViews: number;
   totalEngagements: number;
   totalClipsGenerated: number;
-  averageViralScore: number;
+  averageAiScore: number;
   hoursSaved: number;
   platformBreakdown: {
     platform: Platform;

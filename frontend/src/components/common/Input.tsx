@@ -31,7 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             className={cn(
-              'w-full rounded-xl bg-charcoal-850 border border-slate-800 text-slate-100 placeholder:text-slate-500 text-sm px-4 py-2.5 transition-all duration-200 focus:outline-none focus:border-electric-500 focus:ring-1 focus:ring-electric-500 disabled:opacity-50 disabled:cursor-not-allowed',
+              'w-full rounded-md bg-charcoal-850 border border-slate-800 text-slate-100 placeholder:text-slate-500 text-sm px-4 py-2.5 transition-all duration-200 focus:outline-none focus:border-electric-500 focus:ring-1 focus:ring-electric-500 disabled:opacity-50 disabled:cursor-not-allowed',
               leftIcon && 'pl-10',
               (rightIcon || rightAction) && 'pr-11',
               error && 'border-red-500 focus:border-red-500 focus:ring-red-500',

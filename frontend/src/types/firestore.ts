@@ -30,6 +30,10 @@ export interface VideoProjectDoc {
   durationSeconds: number;
   status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
   progressPercent?: number;
+  processingStage?: string;
+  errorMessage?: string | null;
+  selectionMethod?: string;
+  subtitlePresetId?: string;
   aspectRatio?: string;
   createdAt: string;
   updatedAt: string;
@@ -45,7 +49,12 @@ export interface GeneratedClipDoc {
   description: string;
   summary: string; // alias for description
   duration: number;
-  viralScore?: number;
+  aiScore?: number | null;
+  selectionMethod?: string;
+  selectionReason?: string;
+  hook?: string;
+  startSeconds?: number;
+  endSeconds?: number;
   hookQuality?: 'Exceptional' | 'Strong' | 'Average' | 'Needs Work';
   status: 'draft' | 'rendered' | 'scheduled' | 'published';
   videoPath: string;
