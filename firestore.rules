@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 1. users collection: Document ID must match the user UID
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // 2. userPreferences collection: Document ID must match the user UID
+    match /userPreferences/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // 3. brandSettings collection: Document ID must match the user UID
+    match /brandSettings/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // 4. videoProjects collection: Scoped by userId field
+    match /videoProjects/{projectId} {
+      allow read, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() 
+        && resource.data.userId == request.auth.uid 
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // 5. generatedClips collection: Scoped by userId field
+    match /generatedClips/{clipId} {
+      allow read, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() 
+        && resource.data.userId == request.auth.uid 
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // 6. socialAccounts collection: Scoped by userId field
+    match /socialAccounts/{accountId} {
+      allow read, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() 
+        && resource.data.userId == request.auth.uid 
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // 7. publishingSchedules collection: Scoped by userId field
+    match /publishingSchedules/{scheduleId} {
+      allow read, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() 
+        && resource.data.userId == request.auth.uid 
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // 8. analyticsSnapshots collection: Scoped by userId field
+    match /analyticsSnapshots/{snapshotId} {
+      allow read, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() 
+        && resource.data.userId == request.auth.uid 
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    // 9. youtubeSecrets collection: Server-only (Clients have zero read/write access)
+    match /youtubeSecrets/{userId} {
+      allow read, write: if false;
+    }
+  }
+}
