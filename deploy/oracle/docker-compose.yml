@@ -1,0 +1,30 @@
+services:
+  backend:
+    build:
+      context: ../../backend
+    container_name: clipforge-backend
+    restart: unless-stopped
+    env_file:
+      - ../../backend/.env
+    environment:
+      ENVIRONMENT: production
+      PORT: "8000"
+      # Persist the downloaded Whisper model in the media volume.
+      HF_HOME: /app/media/.hf-cache
+    ports:
+      # Keep the API private on the VM; expose it through Caddy or another
+      # HTTPS reverse proxy instead of publishing port 8000 directly.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Temporary local media volume for the first beta. Move source/clips to
+      # object storage before opening uploads widely.
+      - clipforge-media:/app/media
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  clipforge-media:

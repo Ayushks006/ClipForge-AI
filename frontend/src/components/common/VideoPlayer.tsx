@@ -198,7 +198,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   return (
     <div
-      className={`relative rounded-2xl overflow-hidden bg-charcoal-950 border border-slate-800 shadow-xl flex flex-col justify-between group ${aspectClass} ${className}`}
+      className={`relative rounded-lg overflow-hidden bg-charcoal-950 border border-slate-800 flex flex-col justify-between group ${aspectClass} ${className}`}
     >
       {/* HTML5 Native Video Element */}
       <video
@@ -222,7 +222,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       {/* Buffering Indicator */}
       {isBuffering && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-[1px] pointer-events-none">
-          <div className="p-3 rounded-2xl bg-charcoal-900/90 border border-slate-700 text-electric-400 flex items-center gap-2 text-xs font-semibold">
+          <div className="p-3 rounded-lg bg-charcoal-900/90 border border-slate-700 text-electric-400 flex items-center gap-2 text-xs font-semibold">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>Buffering...</span>
           </div>
@@ -256,7 +256,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <div />
         )}
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/60 text-slate-300 border border-white/10 backdrop-blur-sm">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/60 text-slate-300 border border-white/10">
             {aspectRatio}
           </span>
         </div>

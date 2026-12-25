@@ -53,7 +53,7 @@ export const BrandKitPage: React.FC<BrandKitPageProps> = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
               Creator Brand Kit & Memory
             </h1>
             <Badge variant="secondary">Persistent Memory</Badge>
@@ -119,7 +119,7 @@ export const BrandKitPage: React.FC<BrandKitPageProps> = () => {
               />
               <div>
                 <p className="text-xs font-mono text-white font-bold">{brandKit.primaryColor}</p>
-                <p className="text-[10px] text-slate-400">Used for viral score, buttons & captions</p>
+                <p className="text-[10px] text-slate-400">Used for accents, buttons & captions</p>
               </div>
             </div>
           </div>

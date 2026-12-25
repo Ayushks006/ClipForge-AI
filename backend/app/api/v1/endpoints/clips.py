@@ -12,29 +12,54 @@ router = APIRouter(prefix="/clips", tags=["Clips"])
 
 
 @router.get("/", response_model=StandardResponse)
-async def list_clips(project_id: Optional[str] = None):
-    """Retrieve generated clips, optionally filtered by project_id."""
-    return StandardResponse(
-        message="Retrieved generated clips",
-        data=[
-            {
-                "id": "clip_hook_01",
-                "title": "The Death of Traditional Junior Dev Roles",
-                "viral_score": 94,
-                "aspect_ratio": "9:16",
-                "duration": 56,
-                "status": "rendered",
-            }
-        ],
-    )
+async def list_clips(
+    project_id: Optional[str] = None,
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """Retrieve the authenticated user's generated clips from Firestore."""
+    db = _get_firestore_client()
+    if not db:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Firestore is not configured on the backend.",
+        )
+    query = db.collection("generatedClips").where("userId", "==", user.uid)
+    if project_id:
+        query = query.where("projectId", "==", project_id)
+    clips = []
+    for doc in query.stream():
+        data = doc.to_dict() or {}
+        clips.append({"id": doc.id, "clipId": doc.id, **data})
+    return StandardResponse(message="Retrieved generated clips", data=clips)
 
 
 @router.get("/{clip_id}", response_model=StandardResponse)
-async def get_clip_details(clip_id: str):
-    """Retrieve full clip transcript, suggested captions, and subtitle settings."""
+async def get_clip_details(
+    clip_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """Retrieve one clip only when it belongs to the authenticated user."""
+    db = _get_firestore_client()
+    if not db:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Firestore is not configured on the backend.",
+        )
+    doc = db.collection("generatedClips").document(clip_id).get()
+    if not doc.exists:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Clip '{clip_id}' not found.",
+        )
+    data = doc.to_dict() or {}
+    if data.get("userId") != user.uid:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Unauthorized: You do not have permission to view this clip.",
+        )
     return StandardResponse(
         message=f"Retrieved clip {clip_id}",
-        data={"id": clip_id, "title": "Sample Clip", "viral_score": 94},
+        data={"id": doc.id, "clipId": doc.id, **data},
     )
 
 

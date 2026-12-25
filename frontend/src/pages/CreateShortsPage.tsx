@@ -13,7 +13,6 @@ import {
   Video,
   Sliders,
   ArrowRight,
-  Globe,
   Loader2,
   AlertCircle,
   XCircle,
@@ -52,9 +51,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
 
   // AI Style & Formatting Settings
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('9:16');
-  const [clipDuration, setClipDuration] = useState<'15-30' | '30-60' | '60-90'>('30-60');
   const [selectedSubtitlePreset, setSelectedSubtitlePreset] = useState<string>('sub_hormozi');
-  const [targetLanguage, setTargetLanguage] = useState<string>('en');
 
   // Submission & Cancellation State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -148,6 +145,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
       const projId = await createProjectFromFile(youtubeSourceFile, {
         title: titleToUse,
         aspectRatio,
+        subtitlePreset: selectedSubtitlePreset,
       });
       setActiveProjectId(projId);
       setSubmittedProject({ id: projId, title: titleToUse });
@@ -167,6 +165,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
       const projId = await createProjectFromFile(selectedFile, {
         title: videoTitle || selectedFile.name,
         aspectRatio,
+        subtitlePreset: selectedSubtitlePreset,
       });
       setActiveProjectId(projId);
       setSubmittedProject({ id: projId, title: videoTitle || selectedFile.name });
@@ -199,40 +198,44 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
       {/* Title */}
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Create AI Shorts
+          <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
+            Create clips
           </h1>
           <Badge variant="primary" size="sm">
-            Local FFmpeg & Multimodal Engine
+            Whisper · Gemini · FFmpeg
           </Badge>
         </div>
         <p className="text-sm text-slate-400 mt-1">
-          Import your long-form video, choose your target aspect ratio, and generate viral vertical clips.
+          Upload a recording you own, choose the frame and subtitle style, and let the transcript guide the edit.
         </p>
       </div>
 
       {/* Success / Queued State */}
       {submittedProject ? (
         <Card className="p-8 bg-charcoal-900 border-electric-500/40 text-center space-y-6">
-          <div className="w-16 h-16 rounded-full bg-electric-500/10 border border-electric-500/30 text-electric-400 flex items-center justify-center mx-auto shadow-xl shadow-electric-500/10 animate-bounce">
+          <div className="w-16 h-16 rounded-full bg-electric-500/10 border border-electric-500/30 text-electric-400 flex items-center justify-center mx-auto shadow-electric-500/10 ">
             <Sparkles className="w-8 h-8" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-white">Video Ingestion Started!</h2>
+            <h2 className="text-2xl font-bold text-white">Your edit is in progress</h2>
             <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
-              ClipForge AI is processing "{submittedProject.title}" with local FFmpeg to extract high-retention clips.
+              ClipForge is transcribing "{submittedProject.title}", selecting moments from the transcript, and rendering captioned clips.
             </p>
           </div>
 
-          <div className="max-w-md mx-auto p-4 rounded-xl bg-charcoal-850 border border-slate-800 text-left space-y-2 text-xs">
+          <ol className="max-w-md mx-auto grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-800 border border-slate-800 text-left">
+            {['Transcribe', 'Select moments', 'Render clips', 'Burn subtitles'].map((stage, i) => (
+              <li key={stage} className="bg-charcoal-900 px-3 py-3">
+                <span className="font-mono text-[10px] text-electric-400">0{i + 1}</span>
+                <span className="block text-xs font-semibold text-slate-100 mt-1">{stage}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="max-w-md mx-auto p-4 rounded-md bg-charcoal-850 border border-slate-800 text-left space-y-2 text-xs">
             <div className="flex justify-between text-slate-400">
               <span>Target Aspect Ratio:</span>
               <span className="text-white font-mono">{aspectRatio}</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Target Duration:</span>
-              <span className="text-white font-mono">{clipDuration} seconds</span>
             </div>
             <div className="flex justify-between text-slate-400">
               <span>Selected Subtitle Style:</span>
@@ -357,7 +360,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
 
                 {/* YouTube Preview Card */}
                 {youtubePreview && (
-                  <div className="p-4 rounded-2xl bg-charcoal-850 border border-slate-700/80 space-y-3">
+                  <div className="p-4 rounded-lg bg-charcoal-850 border border-slate-700/80 space-y-3">
                     <div className="flex flex-col sm:flex-row gap-4 items-start">
                       <img
                         src={youtubePreview.thumbnail_url}
@@ -432,9 +435,18 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
             ) : (
               <div className="pt-6">
                 <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Upload a video file"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      document.getElementById('video-upload-input')?.click();
+                    }
+                  }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleFileDrop}
-                  className="border-2 border-dashed border-slate-700/80 hover:border-electric-500/60 rounded-2xl p-8 text-center bg-charcoal-850/50 transition-colors cursor-pointer"
+                  className="border-2 border-dashed border-slate-700/80 hover:border-electric-500/60 rounded-lg p-8 text-center bg-charcoal-850/50 transition-colors cursor-pointer"
                   onClick={() => document.getElementById('video-upload-input')?.click()}
                 >
                   <input
@@ -448,7 +460,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
                       }
                     }}
                   />
-                  <div className="w-12 h-12 rounded-2xl bg-electric-500/10 text-electric-400 flex items-center justify-center mx-auto mb-3">
+                  <div className="w-12 h-12 rounded-lg bg-electric-500/10 text-electric-400 flex items-center justify-center mx-auto mb-3">
                     <UploadCloud className="w-6 h-6" />
                   </div>
                   {selectedFile ? (
@@ -464,7 +476,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
                         Click to upload or drag & drop video file
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
-                        MP4, MOV, WebM or MKV up to 500 MB (1080p / 4K supported)
+                        MP4, MOV, WebM or MKV up to 500 MB · only upload content you own or may use
                       </p>
                     </div>
                   )}
@@ -476,7 +488,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
           {/* AI Extraction Settings */}
           <Card className="p-6 bg-charcoal-900/90 border-slate-800 space-y-6">
             <h2 className="text-base font-bold text-white flex items-center gap-2 pb-3 border-b border-slate-800">
-              <Sliders className="w-4 h-4 text-violet-400" /> 2. AI Formatting & Style Settings
+              <Sliders className="w-4 h-4 text-violet-400" /> 2. Frame & subtitle style
             </h2>
 
             {/* Aspect Ratio */}
@@ -502,34 +514,6 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
                   >
                     <p className="text-xs font-bold text-white">{ratio.label}</p>
                     <p className="text-[10px] text-slate-400 mt-0.5">{ratio.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Target Duration */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Clip Duration Target
-              </label>
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { id: '15-30', label: '15 - 30s', desc: 'Maximum viral retention' },
-                  { id: '30-60', label: '30 - 60s', desc: 'Balanced insight & hook' },
-                  { id: '60-90', label: '60 - 90s', desc: 'Deep-dive explanation' },
-                ].map((dur) => (
-                  <button
-                    key={dur.id}
-                    type="button"
-                    onClick={() => setClipDuration(dur.id as any)}
-                    className={`p-3 rounded-xl border text-left transition-all ${
-                      clipDuration === dur.id
-                        ? 'border-electric-500 bg-electric-500/10 text-white'
-                        : 'border-slate-800 bg-charcoal-850 text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    <p className="text-xs font-bold text-white">{dur.label}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">{dur.desc}</p>
                   </button>
                 ))}
               </div>
@@ -566,24 +550,6 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
               </div>
             </div>
 
-            {/* Target Language */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-electric-400" /> Target Subtitle Language
-              </label>
-              <select
-                value={targetLanguage}
-                onChange={(e) => setTargetLanguage(e.target.value)}
-                className="w-full rounded-xl bg-charcoal-850 border border-slate-800 text-slate-100 text-sm px-4 py-2.5 focus:outline-none focus:border-electric-500"
-              >
-                <option value="en">English (Original Audio)</option>
-                <option value="es">Spanish (Auto-Translated Captions)</option>
-                <option value="fr">French (Auto-Translated Captions)</option>
-                <option value="de">German (Auto-Translated Captions)</option>
-                <option value="hi">Hindi (Auto-Translated Captions)</option>
-                <option value="ja">Japanese (Auto-Translated Captions)</option>
-              </select>
-            </div>
           </Card>
 
           {/* Action Trigger */}
@@ -609,7 +575,7 @@ export const CreateShortsPage: React.FC<CreateShortsPageProps> = ({ onNavigate }
               onClick={activeSourceTab === 'url' ? handleUrlSubmit : handleFileUploadSubmit}
               rightIcon={<Sparkles className="w-4 h-4" />}
             >
-              Generate Shorts ({aspectRatio})
+              Generate clips · {aspectRatio}
             </Button>
           </div>
         </div>

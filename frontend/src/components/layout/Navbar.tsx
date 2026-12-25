@@ -53,7 +53,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="h-16 border-b border-slate-800/80 bg-charcoal-900/60 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+    <header className="h-14 border-b border-slate-800 bg-charcoal-950 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
       <div className="flex items-center gap-3">
         <button
           onClick={onToggleMobileMenu}
@@ -64,12 +64,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
-          <h1 className="text-base sm:text-lg font-bold text-white tracking-tight">
+          <h1 className="font-display text-lg sm:text-xl text-slate-50 tracking-tight">
             {getPageTitle(currentPath)}
           </h1>
           <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Gemini 2.0 Ready
+            Creator Studio
           </span>
         </div>
       </div>
@@ -100,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-charcoal-900 border border-slate-800 shadow-2xl p-4 z-50 text-left">
+            <div className="absolute right-0 mt-2 w-80 rounded-lg bg-charcoal-900 border border-slate-800 p-4 z-50 text-left">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-white">Notifications</h4>
                 <span className="text-[10px] text-electric-400 font-medium">3 unread</span>

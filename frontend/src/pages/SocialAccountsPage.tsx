@@ -212,7 +212,7 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
               Social Media Accounts
             </h1>
             <Badge variant="primary">Direct API Integrations</Badge>
@@ -225,7 +225,7 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
 
       {/* Global Error Banner */}
       {actionError && (
-        <div className="p-4 rounded-2xl bg-red-950/40 border border-red-500/40 flex items-start gap-3 text-xs text-red-200">
+        <div className="p-4 rounded-lg bg-red-950/40 border border-red-500/40 flex items-start gap-3 text-xs text-red-200">
           <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-bold text-red-300 mb-0.5">Authentication Notice</p>
@@ -242,7 +242,7 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
 
       {/* Global Success Banner */}
       {actionSuccess && (
-        <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex items-start gap-3 text-xs text-emerald-200">
+        <div className="p-4 rounded-lg bg-emerald-950/40 border border-emerald-500/40 flex items-start gap-3 text-xs text-emerald-200">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-bold text-emerald-300 mb-0.5">Connection Success</p>
@@ -258,7 +258,7 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
       )}
 
       {/* Security notice */}
-      <div className="p-4 rounded-2xl bg-charcoal-900 border border-slate-800 flex items-start gap-3">
+      <div className="p-4 rounded-lg bg-charcoal-900 border border-slate-800 flex items-start gap-3">
         <Shield className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
         <div className="text-xs text-slate-300">
           <p className="font-bold text-white mb-0.5">Official OAuth 2.0 Security</p>
@@ -292,10 +292,10 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
                     <img
                       src={acc.profileImage}
                       alt={acc.accountName || target.name}
-                      className="w-12 h-12 rounded-2xl object-cover border border-slate-700 shadow-md"
+                      className="w-12 h-12 rounded-lg object-cover border border-slate-700 shadow-md"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-2xl bg-charcoal-800 border border-slate-700 flex items-center justify-center font-black text-sm uppercase text-white shadow-inner">
+                    <div className="w-12 h-12 rounded-lg bg-charcoal-800 border border-slate-700 flex items-center justify-center font-black text-sm uppercase text-white shadow-inner">
                       {target.platform.slice(0, 2)}
                     </div>
                   )}
@@ -397,15 +397,21 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
               <div className="pt-4 border-t border-slate-800/60 flex items-center justify-between gap-3">
                 {isConnected ? (
                   <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                      onClick={isYouTube ? handleConnectYouTube : () => {}}
-                      disabled={connectingPlatform === target.platform}
-                    >
-                      Sync
-                    </Button>
+                    {isYouTube ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                        onClick={handleConnectYouTube}
+                        disabled={connectingPlatform === target.platform}
+                      >
+                        Sync
+                      </Button>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">
+                        Reconnect unavailable — YouTube only in v1
+                      </span>
+                    )}
                     <Button
                       variant="destructive"
                       size="sm"
@@ -414,17 +420,22 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
                       Disconnect
                     </Button>
                   </>
-                ) : isTokenExpired ? (
+                ) : isTokenExpired && isYouTube ? (
                   <Button
                     variant="glow"
                     size="sm"
                     className="w-full"
                     leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                    onClick={isYouTube ? handleConnectYouTube : () => {}}
+                    onClick={handleConnectYouTube}
                     isLoading={connectingPlatform === target.platform}
                   >
                     Reconnect Channel
                   </Button>
+                ) : isTokenExpired ? (
+                  <p className="w-full text-center text-[11px] text-slate-400 py-2">
+                    Reconnect unavailable — only YouTube can be connected in v1.
+                    Other platforms arrive after their app reviews.
+                  </p>
                 ) : isYouTube ? (
                   <Button
                     variant="glow"
@@ -449,7 +460,7 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
                     className="w-full"
                     onClick={() => setActiveGuidePlatform(target.platform)}
                   >
-                    Authorize Account
+                    Platform review pending
                   </Button>
                 ) : (
                   <Button

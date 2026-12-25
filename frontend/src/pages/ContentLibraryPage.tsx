@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
-import { Badge, ViralScoreBadge, PlatformBadge } from '@/components/common/Badge';
+import { Badge, AiScoreBadge, PlatformBadge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { VideoPlayer } from '@/components/common/VideoPlayer';
 import { ConfirmationModal } from '@/components/common/ConfirmationModal';
@@ -91,11 +91,11 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
             My Content Library
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Manage, review and distribute all your generated shorts and source video projects.
+            Review rendered clips and source projects, with the transcript behind every cut.
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-charcoal-900/80 p-4 rounded-2xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-charcoal-900/80 p-4 rounded-lg border border-slate-800">
         <div className="flex items-center gap-1 rounded-xl bg-charcoal-850 p-1 border border-slate-800 text-xs w-full sm:w-auto">
           <button
             onClick={() => setActiveTab('clips')}
@@ -185,7 +185,11 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
                 <div>
                   <div className="aspect-[16/10] bg-charcoal-950 border-b border-slate-800 relative flex flex-col justify-between p-4 overflow-hidden">
                     {(clip.videoUrl || clip.videoPath) && (
-                      <div className="absolute inset-0 bg-charcoal-950/80 flex items-center justify-center z-0">
+                      <video src={clip.videoUrl || clip.videoPath} preload="metadata" muted playsInline
+                        className="absolute inset-0 w-full h-full object-cover opacity-70" aria-hidden="true" />
+                    )}
+                    {(clip.videoUrl || clip.videoPath) && (
+                      <div className="absolute inset-0 flex items-center justify-center z-0">
                         <button
                           type="button"
                           onClick={() => setPreviewClip(clip)}
@@ -197,7 +201,7 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
                       </div>
                     )}
                     <div className="flex items-center justify-between relative z-10">
-                      <ViralScoreBadge score={clip.viralScore || 0} />
+                      <AiScoreBadge score={clip.aiScore || 0} />
                       <span className="text-[10px] font-mono bg-black/60 text-slate-300 px-2 py-0.5 rounded">
                         {formatDuration(clip.duration)}
                       </span>
@@ -220,8 +224,14 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
                   <div className="p-5 space-y-3">
                     <h3 className="font-bold text-sm text-white line-clamp-1">{clip.title}</h3>
                     <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                      {clip.description || clip.summary || 'Ready for review in AI Studio'}
+                      {clip.selectionReason || clip.description || clip.summary || 'Ready for review in AI Studio'}
                     </p>
+                    {typeof clip.startSeconds === 'number' && typeof clip.endSeconds === 'number' && (
+                      <p className="font-mono text-[11px] text-slate-400">
+                        {formatDuration(Math.round(clip.startSeconds))}–{formatDuration(Math.round(clip.endSeconds))}
+                        {clip.selectionMethod ? ` · ${clip.selectionMethod}` : ''}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {(clip.targetPlatforms || ['youtube']).map((p) => (
@@ -276,7 +286,7 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
           <EmptyState
             icon={<Video className="w-8 h-8 text-violet-400" />}
             title="No source videos ingested yet"
-            description="Import a long-form YouTube video URL or upload an MP4 recording to extract viral clips."
+            description="Upload a recording you own to generate your first clips."
             actionLabel="Import Source Video"
             onAction={() => onNavigate('/create')}
           />
@@ -293,7 +303,7 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
                   className="p-5 bg-charcoal-900 border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-charcoal-850 border border-slate-700/80 flex items-center justify-center text-electric-400 shrink-0">
+                    <div className="w-12 h-12 rounded-lg bg-charcoal-850 border border-slate-700/80 flex items-center justify-center text-electric-400 shrink-0">
                       <Video className="w-6 h-6" />
                     </div>
                     <div>
@@ -385,7 +395,7 @@ export const ContentLibraryPage: React.FC<ContentLibraryPageProps> = ({ onNaviga
             </div>
             <div className="w-full flex items-center justify-between pt-4 mt-4 border-t border-slate-800 text-xs">
               <span className="text-slate-400">
-                Viral Score: <span className="text-white font-bold">{previewClip.viralScore}/100</span>
+                AI Score: <span className="text-white font-bold">{previewClip.aiScore}/100</span>
               </span>
               <Button
                 variant="glow"

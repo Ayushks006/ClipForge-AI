@@ -2,12 +2,20 @@ import os
 import re
 import math
 import logging
+import shutil
 import subprocess
 import threading
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Set
-import imageio_ffmpeg
+from app.core.config import settings
 from app.services.firestore_backend import _get_firestore_client
+from app.services.ai_pipeline import (
+    PipelineError,
+    build_ass_subtitles,
+    select_clips,
+    transcribe_audio,
+    transcript_text,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +35,27 @@ _cancelled_projects: Set[str] = set()
 
 
 def get_ffmpeg_path() -> str:
-    """Return the path to the bundled static FFmpeg binary."""
-    return imageio_ffmpeg.get_ffmpeg_exe()
+    """Return the FFmpeg executable path.
+
+    Production uses the system FFmpeg installed in the Docker image. Local
+    developers can install FFmpeg normally or set FFMPEG_PATH. The optional
+    imageio-ffmpeg package is only a fallback and is not required to start
+    the API.
+    """
+    configured = (settings.FFMPEG_PATH or "").strip()
+    if configured:
+        return configured
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        return system_ffmpeg
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError as exc:
+        raise RuntimeError(
+            "FFmpeg is not installed. Install FFmpeg or set FFMPEG_PATH."
+        ) from exc
 
 
 def cancel_project(project_id: str) -> bool:
@@ -193,13 +220,18 @@ def cut_and_reframe_clip(
     aspect_ratio: str = "9:16",
     has_audio: bool = True,
     project_id: Optional[str] = None,
+    subtitle_path: Optional[str] = None,
 ) -> bool:
-    """Extract and reframe a video segment to the chosen aspect ratio MP4 with process tracking."""
+    """Extract/reframe a segment and optionally burn in ASS subtitles."""
     if project_id and is_project_cancelled(project_id):
         return False
 
     ffmpeg_exe = get_ffmpeg_path()
     vf_filter = get_video_filter_for_aspect_ratio(aspect_ratio)
+    if subtitle_path and os.path.exists(subtitle_path):
+        # Run FFmpeg from the subtitle directory and reference the file by
+        # basename so Windows/Unix paths need no fragile filter escaping.
+        vf_filter = f"{vf_filter},ass={os.path.basename(subtitle_path)}"
 
     cmd = [
         ffmpeg_exe,
@@ -224,7 +256,10 @@ def cut_and_reframe_clip(
     logger.info(f"[VideoProcessor] Executing FFmpeg ({aspect_ratio}): {' '.join(cmd)}")
 
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            cwd=os.path.dirname(subtitle_path) if subtitle_path else None,
+        )
         if project_id:
             with _proc_lock:
                 _active_processes[project_id] = proc
@@ -248,191 +283,226 @@ def cut_and_reframe_clip(
         return False
 
 
+def _update_project(db, project_id: str, **fields: Any) -> None:
+    if not db or not project_id:
+        return
+    fields["updatedAt"] = datetime.now(timezone.utc).isoformat()
+    try:
+        db.collection("videoProjects").document(project_id).set(fields, merge=True)
+    except Exception as e:
+        logger.warning(f"[VideoProcessor] Firestore project update notice: {e}")
+
+
+def extract_audio(file_path: str, project_id: str) -> str:
+    """Extract 16 kHz mono WAV audio for Whisper transcription."""
+    audio_path = os.path.join(UPLOADS_DIR, f"{project_id}_audio.wav")
+    cmd = [
+        get_ffmpeg_path(), "-y", "-i", file_path,
+        "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", audio_path,
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if res.returncode != 0 or not os.path.exists(audio_path):
+        raise PipelineError(
+            "Could not extract audio from this video. "
+            f"FFmpeg said: {(res.stderr or '')[-300:]}"
+        )
+    return audio_path
+
+
 def process_local_video(
     file_path: str,
     project_id: str,
     user_id: Optional[str] = None,
     original_title: Optional[str] = None,
     aspect_ratio: str = "9:16",
-    base_url: str = "http://localhost:8000",
+    base_url: Optional[str] = None,
+    subtitle_preset: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
-    Full local video processing pipeline:
-    1. Probe duration and resolution.
-    2. Extract clips in the target aspect ratio (9:16, 1:1, or 16:9).
-    3. Update Firestore videoProjects & generatedClips documents.
-    4. Respects cancellation at any stage.
+    Real AI processing pipeline:
+    1. Probe the uploaded video.
+    2. Extract audio and transcribe it locally with Whisper
+       (word-level timestamps).
+    3. Select clips from the actual transcript with Gemini, or a clearly
+       labelled transcript heuristic when no Gemini key is configured.
+    4. Render each clip with FFmpeg, burning in word-timed subtitles.
+    5. Write real clip metadata to Firestore and report stage/progress,
+       completion, cancellation, or an honest failure reason.
     """
-    if is_project_cancelled(project_id):
-        logger.info(f"[VideoProcessor] Project {project_id} is cancelled before starting.")
-        cleanup_project_files(project_id)
-        return []
-
-    now_iso = datetime.now(timezone.utc).isoformat()
     db = _get_firestore_client()
     title_base = (original_title or os.path.basename(file_path)).rsplit(".", 1)[0]
+    preset_id = subtitle_preset or settings.DEFAULT_SUBTITLE_PRESET
+    audio_path: Optional[str] = None
 
-    # Update Firestore project status -> processing 20%
-    if db and project_id:
-        try:
-            db.collection("videoProjects").document(project_id).set({
-                "status": "processing",
-                "progressPercent": 20,
-                "aspectRatio": aspect_ratio,
-                "updatedAt": now_iso,
-            }, merge=True)
-        except Exception as e:
-            logger.warning(f"[VideoProcessor] Firestore update 20% notice: {e}")
+    def cancelled() -> bool:
+        return is_project_cancelled(project_id)
 
-    # Step 1: Probe metadata
-    if is_project_cancelled(project_id):
-        cleanup_project_files(project_id)
-        return []
-
-    meta = probe_video(file_path)
-    total_duration = meta["duration"]
-    has_audio = meta["has_audio"]
-    logger.info(f"[VideoProcessor] Probed {file_path}: duration={total_duration}s, res={meta['width']}x{meta['height']}, audio={has_audio}")
-
-    if total_duration <= 0:
-        total_duration = 10.0
-
-    if is_project_cancelled(project_id):
-        cleanup_project_files(project_id)
-        return []
-
-    # Update Firestore project status -> processing 45%
-    if db and project_id:
-        try:
-            db.collection("videoProjects").document(project_id).set({
-                "progressPercent": 45,
-                "durationSeconds": int(total_duration),
-                "updatedAt": datetime.now(timezone.utc).isoformat(),
-            }, merge=True)
-        except Exception as e:
-            logger.warning(f"[VideoProcessor] Firestore update 45% notice: {e}")
-
-    # Step 2: Determine segment cut points
-    clip_segments = []
-    if total_duration <= 25:
-        clip_segments.append({"start": 0.0, "len": total_duration, "tag": "Full Highlight"})
-    elif total_duration <= 50:
-        seg1_len = min(20.0, total_duration / 2)
-        clip_segments.append({"start": 0.0, "len": seg1_len, "tag": "Opening Hook"})
-        clip_segments.append({"start": seg1_len, "len": min(20.0, total_duration - seg1_len), "tag": "Key Takeaway"})
-    else:
-        clip_segments.append({"start": 0.0, "len": 18.0, "tag": "Viral Hook"})
-        clip_segments.append({"start": total_duration * 0.4, "len": 20.0, "tag": "Peak Insight"})
-        clip_segments.append({"start": max(0.0, total_duration - 22.0), "len": 20.0, "tag": "Climax & Outro"})
-
-    generated_clips = []
-
-    # Step 3: Cut and reframe clips
-    for idx, seg in enumerate(clip_segments):
-        if is_project_cancelled(project_id):
-            logger.info(f"[VideoProcessor] Project {project_id} cancelled during segment {idx+1}. Halting.")
+    try:
+        if cancelled():
             cleanup_project_files(project_id)
             return []
 
-        clip_filename = f"{project_id}_clip_{idx + 1}.mp4"
-        clip_output_path = os.path.join(CLIPS_DIR, clip_filename)
-
-        success = cut_and_reframe_clip(
-            input_path=file_path,
-            output_path=clip_output_path,
-            start_sec=seg["start"],
-            clip_duration=seg["len"],
-            aspect_ratio=aspect_ratio,
-            has_audio=has_audio,
-            project_id=project_id,
+        _update_project(
+            db, project_id, status="processing", processingStage="probing",
+            progressPercent=10, aspectRatio=aspect_ratio,
+            subtitlePresetId=preset_id, errorMessage=None,
         )
+        meta = probe_video(file_path)
+        total_duration = float(meta["duration"] or 0)
+        has_audio = bool(meta["has_audio"])
+        logger.info(
+            f"[VideoProcessor] Probed {file_path}: duration={total_duration}s, "
+            f"res={meta['width']}x{meta['height']}, audio={has_audio}"
+        )
+        if total_duration <= 0:
+            raise PipelineError("Could not read this video's duration. The file may be corrupt or unsupported.")
+        if not has_audio:
+            raise PipelineError("This video has no audio track, so it cannot be transcribed for clip selection.")
+        if cancelled():
+            cleanup_project_files(project_id)
+            return []
 
-        if success:
-            clip_url = f"{base_url.rstrip('/')}/media/clips/{clip_filename}"
-            clip_info = {
+        _update_project(
+            db, project_id, processingStage="transcribing",
+            progressPercent=25, durationSeconds=int(total_duration),
+        )
+        audio_path = extract_audio(file_path, project_id)
+        segments = transcribe_audio(audio_path)
+        if cancelled():
+            cleanup_project_files(project_id)
+            return []
+
+        full_transcript = transcript_text(segments)
+        _update_project(
+            db, project_id, processingStage="selecting_clips",
+            progressPercent=50,
+            transcriptText=full_transcript[:20000],
+            transcriptSegments=[
+                {"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text}
+                for s in segments[:1000]
+            ],
+        )
+        candidates = select_clips(segments, total_duration, title_base)
+        selection_method = candidates[0].score_source if candidates else "none"
+        if cancelled():
+            cleanup_project_files(project_id)
+            return []
+
+        generated_clips: List[Dict[str, Any]] = []
+        for idx, candidate in enumerate(candidates):
+            if cancelled():
+                cleanup_project_files(project_id)
+                return []
+            progress = 60 + int(30 * idx / max(len(candidates), 1))
+            _update_project(
+                db, project_id, processingStage="rendering",
+                progressPercent=progress,
+            )
+            clip_filename = f"{project_id}_clip_{idx + 1}.mp4"
+            clip_output_path = os.path.join(CLIPS_DIR, clip_filename)
+            subtitle_path = os.path.join(CLIPS_DIR, f"{project_id}_clip_{idx + 1}.ass")
+            with open(subtitle_path, "w", encoding="utf-8") as fh:
+                fh.write(build_ass_subtitles(
+                    segments, candidate.start, candidate.end,
+                    preset_id=preset_id, aspect_ratio=aspect_ratio,
+                ))
+
+            success = cut_and_reframe_clip(
+                input_path=file_path,
+                output_path=clip_output_path,
+                start_sec=candidate.start,
+                clip_duration=candidate.duration,
+                aspect_ratio=aspect_ratio,
+                has_audio=has_audio,
+                project_id=project_id,
+                subtitle_path=subtitle_path,
+            )
+            if not success:
+                if cancelled():
+                    cleanup_project_files(project_id)
+                    return []
+                raise PipelineError(
+                    f"FFmpeg failed while rendering clip {idx + 1}."
+                )
+
+            clip_url = f"{(base_url or settings.PUBLIC_BASE_URL).rstrip('/')}/media/clips/{clip_filename}"
+            generated_clips.append({
                 "clip_index": idx + 1,
                 "filename": clip_filename,
                 "file_path": clip_output_path,
                 "video_url": clip_url,
-                "duration": round(seg["len"], 1),
-                "tag": seg["tag"],
-                "title": f"Clip #{idx + 1}: {title_base} ({seg['tag']})",
+                "duration": round(candidate.duration, 1),
+                "title": candidate.title,
                 "aspect_ratio": aspect_ratio,
-            }
-            generated_clips.append(clip_info)
-            logger.info(f"[VideoProcessor] Generated clip #{idx + 1} ({aspect_ratio}): {clip_url}")
+                "candidate": candidate,
+            })
+            logger.info(f"[VideoProcessor] Rendered clip #{idx + 1}: {clip_url}")
 
-    if is_project_cancelled(project_id):
-        cleanup_project_files(project_id)
+        if cancelled():
+            cleanup_project_files(project_id)
+            return []
+
+        _update_project(
+            db, project_id, processingStage="saving", progressPercent=92,
+        )
+        now_iso = datetime.now(timezone.utc).isoformat()
+        if db and user_id:
+            for clip in generated_clips:
+                candidate = clip["candidate"]
+                clip_doc = {
+                    "projectId": project_id,
+                    "userId": user_id,
+                    "title": candidate.title,
+                    "description": candidate.description,
+                    "hook": candidate.hook,
+                    "selectionReason": candidate.reason,
+                    "selectionMethod": candidate.score_source,
+                    # Honest AI/heuristic estimate, not a viral guarantee.
+                    "aiScore": candidate.score,
+                    "duration": int(round(candidate.duration)),
+                    "startSeconds": candidate.start,
+                    "endSeconds": candidate.end,
+                    "videoPath": clip["video_url"],
+                    "videoUrl": clip["video_url"],
+                    "aspectRatio": aspect_ratio,
+                    "subtitlePresetId": preset_id,
+                    "status": "rendered",
+                    "transcript": candidate.transcript,
+                    "suggestedTitles": candidate.suggested_titles,
+                    "suggestedCaptions": candidate.suggested_captions,
+                    "suggestedHashtags": candidate.suggested_hashtags,
+                    "createdAt": now_iso,
+                    "updatedAt": now_iso,
+                }
+                ref = db.collection("generatedClips").add(clip_doc)
+                clip["doc_id"] = ref[1].id
+
+        # Source + extracted audio are no longer needed; keep rendered clips.
+        for path in (audio_path, file_path):
+            if path and os.path.exists(path):
+                try:
+                    os.remove(path)
+                except OSError as e:
+                    logger.warning(f"[VideoProcessor] Could not remove {path}: {e}")
+
+        _update_project(
+            db, project_id, status="completed", processingStage="completed",
+            progressPercent=100, durationSeconds=int(total_duration),
+            detectedHighlightsCount=len(generated_clips),
+            selectionMethod=selection_method, errorMessage=None,
+        )
+        for clip in generated_clips:
+            clip.pop("candidate", None)
+        return generated_clips
+
+    except Exception as exc:
+        if cancelled():
+            cleanup_project_files(project_id)
+            return []
+        message = str(exc) or exc.__class__.__name__
+        logger.error(f"[VideoProcessor] Project {project_id} failed: {message}")
+        _update_project(
+            db, project_id, status="failed", processingStage="failed",
+            progressPercent=0, errorMessage=message,
+        )
         return []
-
-    # Update Firestore project status -> processing 85%
-    if db and project_id:
-        try:
-            db.collection("videoProjects").document(project_id).set({
-                "progressPercent": 85,
-                "updatedAt": datetime.now(timezone.utc).isoformat(),
-            }, merge=True)
-        except Exception as e:
-            logger.warning(f"[VideoProcessor] Firestore update 85% notice: {e}")
-
-    # Step 4: Write generated clips to Firestore `generatedClips` collection
-    if db and user_id and generated_clips:
-        for idx, clip in enumerate(generated_clips):
-            if is_project_cancelled(project_id):
-                cleanup_project_files(project_id)
-                return []
-
-            clip_doc = {
-                "projectId": project_id,
-                "userId": user_id,
-                "title": clip["title"],
-                "description": f"{clip['aspect_ratio']} segment ({clip['duration']}s) extracted from {title_base}.",
-                "duration": int(clip["duration"]),
-                "videoPath": clip["video_url"],
-                "videoUrl": clip["video_url"],
-                "aspectRatio": clip["aspect_ratio"],
-                "status": "rendered",
-                "viralScore": 88 + (idx * 3),
-                "hookQuality": "Strong",
-                "transcript": "AI transcript unavailable (Google Gemini API key not configured in environment).",
-                "suggestedTitles": [
-                    f"{title_base} — {clip['tag']}",
-                    f"Must Watch: {title_base}",
-                    f"Highlight Reel: {title_base}",
-                ],
-                "suggestedCaptions": {
-                    "youtube": f"Highlight moment from {title_base}! Subscribe for more. #shorts #clipforge",
-                    "tiktok": f"Must watch segment from {title_base} 🔥 #fyp #viral #trending",
-                    "instagram": f"Top highlight from {title_base} ✨ #reels #explore",
-                },
-                "suggestedHashtags": ["#shorts", "#clipforge", "#contentcreator", "#viral"],
-                "createdAt": now_iso,
-                "updatedAt": now_iso,
-            }
-            try:
-                clip_ref = db.collection("generatedClips").add(clip_doc)
-                clip["doc_id"] = clip_ref[1].id
-                logger.info(f"[VideoProcessor] Inserted generatedClip docId={clip['doc_id']} for user={user_id}")
-            except Exception as e:
-                logger.error(f"[VideoProcessor] Failed to write generatedClip document: {e}")
-
-    # Step 5: Mark project completed (100%) ONLY if NOT cancelled
-    if is_project_cancelled(project_id):
-        cleanup_project_files(project_id)
-        return []
-
-    if db and project_id:
-        try:
-            db.collection("videoProjects").document(project_id).set({
-                "status": "completed",
-                "progressPercent": 100,
-                "durationSeconds": int(total_duration),
-                "detectedHighlightsCount": len(generated_clips),
-                "updatedAt": datetime.now(timezone.utc).isoformat(),
-            }, merge=True)
-            logger.info(f"[VideoProcessor] Project {project_id} marked COMPLETED (100%) with {len(generated_clips)} clips.")
-        except Exception as e:
-            logger.error(f"[VideoProcessor] Failed to mark project completed in Firestore: {e}")
-
-    return generated_clips

@@ -86,7 +86,7 @@ function AppContent() {
   if (isLoading) {
     return (
       <div className="min-h-screen w-screen bg-charcoal-950 flex flex-col items-center justify-center p-4">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-electric-600 to-violet-600 flex items-center justify-center text-white shadow-xl shadow-electric-500/20 mb-4 animate-pulse">
+        <div className="w-12 h-12 rounded-lg bg-gradient-to-tr from-electric-600 to-violet-600 flex items-center justify-center text-white shadow-electric-500/20 mb-4 animate-pulse">
           <Zap className="w-7 h-7 fill-white" />
         </div>
         <div className="flex items-center gap-2 text-sm text-slate-300">

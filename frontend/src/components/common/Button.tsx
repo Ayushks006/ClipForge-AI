@@ -26,13 +26,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-500/50 disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.98]';
+      'inline-flex items-center justify-center font-semibold tracking-wide rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-400/70 disabled:opacity-50 disabled:pointer-events-none select-none';
 
     const variants = {
       primary:
-        'bg-electric-600 hover:bg-electric-500 text-white shadow-lg shadow-electric-600/25 border border-electric-400/20',
+        'bg-electric-500 hover:bg-electric-400 text-charcoal-950 border border-electric-400',
       secondary:
-        'bg-charcoal-800 hover:bg-charcoal-700 text-slate-200 border border-slate-700/60 hover:border-slate-600 shadow-sm',
+        'bg-charcoal-800 hover:bg-charcoal-700 text-slate-100 border border-slate-700',
       outline:
         'border border-slate-700/80 bg-transparent hover:bg-slate-800/60 text-slate-200 hover:border-slate-500',
       ghost:
@@ -40,7 +40,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       destructive:
         'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30',
       glow:
-        'bg-gradient-to-r from-electric-600 to-violet-600 hover:from-electric-500 hover:to-violet-500 text-white shadow-lg shadow-electric-500/20 border border-electric-400/30 glow-primary',
+        'bg-slate-100 hover:bg-white text-charcoal-950 border border-slate-100',
     };
 
     const sizes = {

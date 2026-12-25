@@ -6,9 +6,11 @@ Transform long-form podcasts, webinars, and YouTube videos into platform-ready, 
 
 ---
 
+> **Status:** ClipForge is being prepared for a zero-cost invite-only beta. See [docs/DEPLOYMENT_ZERO_COST.md](docs/DEPLOYMENT_ZERO_COST.md) for the Cloudflare Pages + Firebase Spark + Oracle Always Free deployment shape and the guardrails required before wide public uploads.
+
 ## 🚀 Key Platform Capabilities
 
-- **Multimodal Video Understanding**: Leverages Google Gemini 2.0 to index speech, narrative pacing, and emotional peaks to automatically extract 3–7 high-retention clips (scored 0–100 on viral probability).
+- **Multimodal Video Understanding**: Leverages Google Gemini to index speech, narrative pacing, and emotional peaks to automatically extract 3–7 high-retention clips (scored 0–100 on viral probability).
 - **Intelligent 9:16 Reframing**: Converts 16:9 widescreen footage into vertical formats with active speaker centering.
 - **Dynamic Animated Subtitles**: Generates Hormozi-style pop highlights, Karaoke word animations, and Cyberpunk subtitle effects.
 - **Creator Brand Memory**: Persistently memorizes your brand colors, custom typography, watermarks, outros, and custom technical vocabulary dictionaries.
@@ -30,10 +32,10 @@ Transform long-form podcasts, webinars, and YouTube videos into platform-ready, 
 - **Framework**: Python 3.12 + FastAPI
 - **Authentication**: Firebase Authentication
 - **Database**: Google Cloud Firestore
-- **Storage**: Google Cloud Storage
+- **Storage**: Object storage for the public beta (local media volume only for early testing)
 - **AI Engine**: Google Gemini API (`google-genai` SDK)
 - **Video Engine**: FFmpeg with ASS subtitle burning & EBU R128 audio leveling
-- **Infrastructure**: Google Cloud Run, Cloud Tasks, Cloud Scheduler
+- **Infrastructure**: Cloudflare Pages + Firebase Spark + Oracle Always Free VM for the ₹0 beta
 
 ---
 
@@ -59,7 +61,7 @@ ClipForge-AI/
 │   │   ├── schemas/      # Pydantic Request & Response Models
 │   │   └── services/     # Gemini, FFmpeg, and Storage Handlers
 │   ├── requirements.txt  # Python Dependencies
-│   └── Dockerfile        # Production Cloud Run Container Definition
+│   └── Dockerfile        # Production container definition
 ├── docs/                 # Architecture & Blueprint Documentation
 └── README.md
 ```
@@ -96,6 +98,7 @@ py -3.12 -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
+# FFmpeg must also be installed on the machine/container, or set FFMPEG_PATH in backend/.env
 python -m uvicorn app.main:app --reload --port 8000
 ```
 Backend Swagger interactive documentation is available at **http://localhost:8000/docs**.

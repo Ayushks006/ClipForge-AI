@@ -49,7 +49,7 @@ interface ProjectContextType {
     username?: string
   ) => Promise<void>;
   createProjectFromUrl: (url: string, title?: string, aspectRatio?: AspectRatio) => Promise<string>;
-  createProjectFromFile: (file: File, options?: { title?: string; aspectRatio?: AspectRatio }) => Promise<string>;
+  createProjectFromFile: (file: File, options?: { title?: string; aspectRatio?: AspectRatio; subtitlePreset?: string }) => Promise<string>;
   cancelProject: (projectId: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
   createClip: (clip: {
@@ -58,7 +58,7 @@ interface ProjectContextType {
     description: string;
     duration: number;
     videoPath: string;
-    viralScore?: number;
+    aiScore?: number;
     hookQuality?: 'Exceptional' | 'Strong' | 'Average' | 'Needs Work';
     status?: 'draft' | 'rendered' | 'scheduled' | 'published';
     transcript?: string;
@@ -212,7 +212,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const createProjectFromFile = async (
     file: File,
-    options?: { title?: string; aspectRatio?: AspectRatio }
+    options?: { title?: string; aspectRatio?: AspectRatio; subtitlePreset?: string }
   ): Promise<string> => {
     if (!firebaseUser) throw new Error('User not authenticated');
     const targetAspect = options?.aspectRatio || '9:16';
@@ -236,6 +236,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       formData.append('project_id', projectId);
       formData.append('title', projectTitle);
       formData.append('aspect_ratio', targetAspect);
+      if (options?.subtitlePreset) formData.append('subtitle_preset', options.subtitlePreset);
 
       const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
       fetch(`${apiBase}/videos/upload`, {
@@ -334,7 +335,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     description: string;
     duration: number;
     videoPath: string;
-    viralScore?: number;
+    aiScore?: number;
     hookQuality?: 'Exceptional' | 'Strong' | 'Average' | 'Needs Work';
     status?: 'draft' | 'rendered' | 'scheduled' | 'published';
     transcript?: string;

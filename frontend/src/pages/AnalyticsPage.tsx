@@ -23,14 +23,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ onNavigate }) => {
   const connectedCount = accounts.filter((a) => a.connected).length;
 
   const totalClips = clips.length;
-  const clipsWithViralScore = clips.filter(
-    (c) => typeof c.viralScore === 'number' && c.viralScore > 0
+  const clipsWithAiScore = clips.filter(
+    (c) => typeof c.aiScore === 'number' && c.aiScore > 0
   );
-  const avgViralScore =
-    clipsWithViralScore.length > 0
+  const avgAiScore =
+    clipsWithAiScore.length > 0
       ? (
-          clipsWithViralScore.reduce((sum, c) => sum + (c.viralScore || 0), 0) /
-          clipsWithViralScore.length
+          clipsWithAiScore.reduce((sum, c) => sum + (c.aiScore || 0), 0) /
+          clipsWithAiScore.length
         ).toFixed(1)
       : 'N/A';
 
@@ -40,7 +40,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ onNavigate }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
               Content Performance & Retention
             </h1>
             <Badge variant="primary">Real-Time Telemetry</Badge>
@@ -52,7 +52,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Information Banner */}
-      <div className="p-4 rounded-2xl bg-charcoal-900 border border-slate-800 flex items-start gap-3">
+      <div className="p-4 rounded-lg bg-charcoal-900 border border-slate-800 flex items-start gap-3">
         <Info className="w-5 h-5 text-electric-400 shrink-0 mt-0.5" />
         <div className="text-xs text-slate-300">
           <p className="font-bold text-white mb-0.5">Live Account Telemetry</p>
@@ -101,12 +101,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({ onNavigate }) => {
 
             <Card className="p-5 bg-charcoal-900 border-slate-800">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase text-slate-400">Avg. Viral Score</span>
+                <span className="text-xs font-semibold uppercase text-slate-400">Avg. AI Score</span>
                 <Flame className="w-4 h-4 text-amber-400" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-white">{avgViralScore}</span>
-                {avgViralScore !== 'N/A' && <span className="text-xs font-bold text-amber-400">/ 100</span>}
+                <span className="text-3xl font-black text-white">{avgAiScore}</span>
+                {avgAiScore !== 'N/A' && <span className="text-xs font-bold text-amber-400">/ 100</span>}
               </div>
               <p className="text-[11px] text-slate-400 mt-1">Gemini multimodal retention scoring</p>
             </Card>

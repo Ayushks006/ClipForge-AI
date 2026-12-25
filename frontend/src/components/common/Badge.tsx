@@ -33,7 +33,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border tracking-wide select-none',
+        'inline-flex items-center gap-1 rounded-sm border tracking-wide select-none',
         variants[variant],
         sizes[size],
         className
@@ -45,16 +45,16 @@ export const Badge: React.FC<BadgeProps> = ({
   );
 };
 
-export const ViralScoreBadge: React.FC<{ score: number; className?: string }> = ({ score, className }) => {
+export const AiScoreBadge: React.FC<{ score: number; className?: string }> = ({ score, className }) => {
   const isUltra = score >= 90;
   const isHigh = score >= 75 && score < 90;
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border',
+        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-bold border font-mono',
         isUltra
-          ? 'bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-500/20'
+          ? 'bg-electric-500/15 text-electric-300 border-electric-500/40'
           : isHigh
           ? 'bg-electric-500/20 text-electric-300 border-electric-500/40'
           : 'bg-slate-800 text-slate-300 border-slate-700',
@@ -63,7 +63,7 @@ export const ViralScoreBadge: React.FC<{ score: number; className?: string }> = 
     >
       <Flame className={cn('w-3.5 h-3.5', isUltra ? 'text-amber-400 animate-pulse' : 'text-electric-400')} />
       <span>{score}/100</span>
-      <span className="text-[10px] uppercase font-semibold text-slate-400">Viral</span>
+      <span className="text-[10px] uppercase font-semibold text-slate-400">AI</span>
     </span>
   );
 };
@@ -103,7 +103,7 @@ export const PlatformBadge: React.FC<{ platform: Platform; className?: string }>
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border',
+        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-medium border',
         config.bg,
         className
       )}

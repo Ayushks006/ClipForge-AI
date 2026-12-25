@@ -68,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={description ? descId : undefined}
       className={cn(
-        'm-auto rounded-2xl bg-charcoal-900 border border-slate-700/80 text-slate-100 p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm w-full outline-none transition-all duration-200',
+        'm-auto rounded-lg bg-charcoal-900 border border-slate-700/80 text-slate-100 p-0 backdrop:bg-black/70 backdrop:backdrop-blur-sm w-full outline-none transition-all duration-200',
         maxWidthStyles,
         className
       )}

@@ -8,11 +8,12 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   updateProfile,
   type FirebaseUser,
 } from '@/lib/firebase';
-import { ensureUserProfile } from '@/services/firestoreService';
+import { ensureUserProfile, updateUserDisplayName } from '@/services/firestoreService';
 
 interface AuthContextType {
   user: User | null;
@@ -23,8 +24,10 @@ interface AuthContextType {
   loginWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string, name: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => void;
+  updateDisplayName: (name: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -126,12 +129,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await ensureUserProfile(credential.user);
   };
 
+  const resetPassword = async (email: string): Promise<void> => {
+    if (!auth || !isFirebaseConfigured) {
+      throw new Error(
+        'Firebase Authentication is not configured. Please add your VITE_FIREBASE_API_KEY and credentials to frontend/.env.'
+      );
+    }
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
   const logout = async (): Promise<void> => {
     if (auth && isFirebaseConfigured) {
       await signOut(auth);
     }
     setFirebaseUser(null);
     setUser(null);
+  };
+
+  const updateDisplayName = async (name: string): Promise<void> => {
+    if (!auth || !isFirebaseConfigured || !firebaseUser) {
+      throw new Error('You must be signed in to update your profile.');
+    }
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('Please enter your name.');
+    await updateProfile(firebaseUser, { displayName: trimmed });
+    await updateUserDisplayName(firebaseUser.uid, trimmed);
+    setUser((prev) => (prev ? { ...prev, name: trimmed } : prev));
   };
 
   const updateUser = (data: Partial<User>) => {
@@ -150,8 +173,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithEmail,
         registerWithEmail,
         loginWithGoogle,
+        resetPassword,
         logout,
         updateUser,
+        updateDisplayName,
       }}
     >
       {children}

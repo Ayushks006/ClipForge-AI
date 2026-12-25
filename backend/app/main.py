@@ -7,12 +7,14 @@ from app.schemas.common import HealthCheck
 from app.api.v1.router import api_router
 from app.services.video_processor import MEDIA_DIR
 
+settings.validate_production_settings()
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Autonomous AI Video Production and Distribution Platform API",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
 )
 
 # Configure CORS

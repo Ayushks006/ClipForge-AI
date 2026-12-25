@@ -64,10 +64,10 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({ onNavigate }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">
               Publishing Calendar
             </h1>
-            <Badge variant="primary">Autonomous Schedule</Badge>
+            <Badge variant="primary">Schedule</Badge>
           </div>
           <p className="text-sm text-slate-400 mt-1">
             Visual calendar for scheduled automated distribution to Shorts, Reels & TikTok.
@@ -92,14 +92,14 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* AI Optimal Posting Time Notification */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-electric-950/40 via-charcoal-900 to-violet-950/40 border border-electric-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 rounded-lg bg-gradient-to-r from-electric-950/40 via-charcoal-900 to-violet-950/40 border border-electric-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-electric-500/20 text-electric-400 flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Gemini Viral Velocity Recommendation
+              Scheduling note
             </h3>
             <p className="text-xs text-slate-300">
               Peak short-form algorithmic engagement window is{' '}
@@ -293,7 +293,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({ onNavigate }) => {
       <Modal
         isOpen={isScheduleModalOpen}
         onClose={() => setIsScheduleModalOpen(false)}
-        title="Schedule a Short for Autonomous Distribution"
+        title="Schedule a clip"
         description="Select a rendered clip and set publishing targets."
       >
         {clips.length === 0 ? (
@@ -325,7 +325,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({ onNavigate }) => {
               >
                 {clips.map((clip) => (
                   <option key={clip.clipId || clip.id} value={clip.clipId || clip.id}>
-                    {clip.title} {clip.viralScore ? `(${clip.viralScore}/100)` : ''}
+                    {clip.title} {clip.aiScore ? `(${clip.aiScore}/100)` : ''}
                   </option>
                 ))}
               </select>

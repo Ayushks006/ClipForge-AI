@@ -26,6 +26,16 @@ import {
 } from '@/types/firestore';
 import { Platform } from '@/types';
 
+export async function updateUserDisplayName(uid: string, displayName: string): Promise<void> {
+  if (!db) {
+    throw new Error('Firestore is not initialized. Please verify frontend/.env credentials.');
+  }
+  await updateDoc(doc(db, 'users', uid), {
+    displayName,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
 /**
  * 1. Ensure user profile and initial preferences exist upon registration or first login.
  */
@@ -211,6 +221,7 @@ export function subscribeToGeneratedClips(
           description: raw.description || raw.summary || '',
           summary: raw.description || raw.summary || '',
           duration: raw.duration || 0,
+          aiScore: typeof raw.aiScore === 'number' ? raw.aiScore : (typeof raw.viralScore === 'number' ? raw.viralScore : undefined),
           transcript: raw.transcript || '',
           suggestedTitles: raw.suggestedTitles || [],
           suggestedCaptions: raw.suggestedCaptions || {},
@@ -239,7 +250,7 @@ export async function createGeneratedClip(
     description: string;
     duration: number;
     videoPath: string;
-    viralScore?: number;
+    aiScore?: number;
     hookQuality?: 'Exceptional' | 'Strong' | 'Average' | 'Needs Work';
     status?: 'draft' | 'rendered' | 'scheduled' | 'published';
     transcript?: string;

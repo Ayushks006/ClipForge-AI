@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
-import { Badge, ViralScoreBadge, PlatformBadge } from '@/components/common/Badge';
+import { Badge, AiScoreBadge, PlatformBadge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { VideoPlayer } from '@/components/common/VideoPlayer';
 import { ConfirmationModal } from '@/components/common/ConfirmationModal';
@@ -55,7 +55,7 @@ export const AIStudioPage: React.FC<AIStudioPageProps> = ({ onNavigate }) => {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-2 pb-4 border-b border-slate-800">
-          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">AI Studio</h1>
+          <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">AI Studio</h1>
         </div>
         <EmptyState
           icon={<Film className="w-8 h-8 text-electric-400" />}
@@ -120,33 +120,44 @@ export const AIStudioPage: React.FC<AIStudioPageProps> = ({ onNavigate }) => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">AI Studio</h1>
-            <ViralScoreBadge score={activeClip.viralScore || 0} />
+            <h1 className="font-display text-3xl sm:text-4xl text-slate-50 tracking-tight">AI Studio</h1>
+            <AiScoreBadge score={activeClip.aiScore || 0} />
             <Badge variant="outline" className="hidden sm:inline-flex">
               {activeClip.aspectRatio || '9:16'} Vertical
             </Badge>
           </div>
-          <p className="text-xs text-slate-400 mt-1 truncate max-w-xl">
-            Editing clip: <span className="text-slate-200 font-medium">{activeClip.title}</span>
+          <p className="text-sm text-slate-300 mt-1 max-w-xl">
+            {activeClip.title}
           </p>
+          {activeClip.selectionReason && (
+            <p className="text-xs text-slate-400 mt-1 max-w-xl">
+              Why this moment: {activeClip.selectionReason}
+              {activeClip.selectionMethod ? ` (${activeClip.selectionMethod})` : ''}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<Download className="w-4 h-4 text-slate-300" />}
-            onClick={() => alert(`Exporting clip: ${activeClip.title}`)}
-          >
-            Export MP4
-          </Button>
+          {(activeClip.videoUrl || activeClip.videoPath) ? (
+            <a
+              href={activeClip.videoUrl || activeClip.videoPath}
+              download
+              className="inline-flex items-center justify-center gap-2 h-8 px-3 text-xs font-semibold rounded-md bg-charcoal-800 hover:bg-charcoal-700 text-slate-100 border border-slate-700"
+            >
+              <Download className="w-4 h-4" /> Download MP4
+            </a>
+          ) : (
+            <Button variant="secondary" size="sm" disabled leftIcon={<Download className="w-4 h-4" />}>
+              Download MP4
+            </Button>
+          )}
           <Button
             variant="glow"
             size="sm"
             leftIcon={<Calendar className="w-4 h-4" />}
             onClick={handleScheduleAction}
           >
-            Schedule Distribution
+            Schedule
           </Button>
           <Button
             variant="destructive"
@@ -207,12 +218,12 @@ export const AIStudioPage: React.FC<AIStudioPageProps> = ({ onNavigate }) => {
               src={activeClip.videoUrl || activeClip.videoPath || ''}
               aspectRatio={(activeClip.aspectRatio as any) || '9:16'}
               title={activeClip.title}
-              className="border-2 border-slate-800 rounded-3xl"
+              className="border-2 border-slate-800 rounded-lg"
               overlay={
                 <div className="flex flex-col h-full justify-between p-4 pointer-events-none">
                   {/* Top Overlay Badges */}
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold bg-black/60 px-2 py-0.5 rounded text-white flex items-center gap-1 backdrop-blur-sm">
+                    <span className="text-[10px] font-bold bg-black/60 px-2 py-0.5 rounded text-white flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-electric-400" /> ClipForge {activeClip.aspectRatio || '9:16'}
                     </span>
                   </div>
@@ -289,7 +300,7 @@ export const AIStudioPage: React.FC<AIStudioPageProps> = ({ onNavigate }) => {
           <div className="flex items-center gap-1 bg-charcoal-850 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
             {[
               { id: 'subtitles', label: 'Captions & Subtitles', icon: Subtitles },
-              { id: 'hooks', label: 'Viral Hooks', icon: Flame },
+              { id: 'hooks', label: 'Hooks', icon: Flame },
               { id: 'captions', label: 'Platform Captions', icon: Share2 },
               { id: 'visuals', label: 'AI Visuals & B-Roll', icon: Wand2 },
             ].map((tab) => {
@@ -491,7 +502,7 @@ export const AIStudioPage: React.FC<AIStudioPageProps> = ({ onNavigate }) => {
                   </button>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  {captions.youtube || activeClip.description || 'Watch full highlight! #shorts #viral'}
+                  {captions.youtube || activeClip.description || 'Watch the full clip #shorts'}
                 </p>
               </div>
 
