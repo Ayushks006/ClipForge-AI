@@ -13,7 +13,7 @@ import {
   updateProfile,
   type FirebaseUser,
 } from '@/lib/firebase';
-import { ensureUserProfile } from '@/services/firestoreService';
+import { ensureUserProfile, updateUserDisplayName } from '@/services/firestoreService';
 
 interface AuthContextType {
   user: User | null;
@@ -27,6 +27,7 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (data: Partial<User>) => void;
+  updateDisplayName: (name: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -145,6 +146,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const updateDisplayName = async (name: string): Promise<void> => {
+    if (!auth || !isFirebaseConfigured || !firebaseUser) {
+      throw new Error('You must be signed in to update your profile.');
+    }
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('Please enter your name.');
+    await updateProfile(firebaseUser, { displayName: trimmed });
+    await updateUserDisplayName(firebaseUser.uid, trimmed);
+    setUser((prev) => (prev ? { ...prev, name: trimmed } : prev));
+  };
+
   const updateUser = (data: Partial<User>) => {
     if (!user) return;
     setUser({ ...user, ...data });
@@ -164,6 +176,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPassword,
         logout,
         updateUser,
+        updateDisplayName,
       }}
     >
       {children}

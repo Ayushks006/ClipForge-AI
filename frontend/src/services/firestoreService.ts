@@ -26,6 +26,16 @@ import {
 } from '@/types/firestore';
 import { Platform } from '@/types';
 
+export async function updateUserDisplayName(uid: string, displayName: string): Promise<void> {
+  if (!db) {
+    throw new Error('Firestore is not initialized. Please verify frontend/.env credentials.');
+  }
+  await updateDoc(doc(db, 'users', uid), {
+    displayName,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
 /**
  * 1. Ensure user profile and initial preferences exist upon registration or first login.
  */

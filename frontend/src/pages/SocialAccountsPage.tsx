@@ -397,15 +397,21 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
               <div className="pt-4 border-t border-slate-800/60 flex items-center justify-between gap-3">
                 {isConnected ? (
                   <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                      onClick={isYouTube ? handleConnectYouTube : () => {}}
-                      disabled={connectingPlatform === target.platform}
-                    >
-                      Sync
-                    </Button>
+                    {isYouTube ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                        onClick={handleConnectYouTube}
+                        disabled={connectingPlatform === target.platform}
+                      >
+                        Sync
+                      </Button>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">
+                        Reconnect unavailable — YouTube only in v1
+                      </span>
+                    )}
                     <Button
                       variant="destructive"
                       size="sm"
@@ -414,17 +420,22 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
                       Disconnect
                     </Button>
                   </>
-                ) : isTokenExpired ? (
+                ) : isTokenExpired && isYouTube ? (
                   <Button
                     variant="glow"
                     size="sm"
                     className="w-full"
                     leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                    onClick={isYouTube ? handleConnectYouTube : () => {}}
+                    onClick={handleConnectYouTube}
                     isLoading={connectingPlatform === target.platform}
                   >
                     Reconnect Channel
                   </Button>
+                ) : isTokenExpired ? (
+                  <p className="w-full text-center text-[11px] text-slate-400 py-2">
+                    Reconnect unavailable — only YouTube can be connected in v1.
+                    Other platforms arrive after their app reviews.
+                  </p>
                 ) : isYouTube ? (
                   <Button
                     variant="glow"
@@ -449,7 +460,7 @@ export const SocialAccountsPage: React.FC<SocialAccountsPageProps> = () => {
                     className="w-full"
                     onClick={() => setActiveGuidePlatform(target.platform)}
                   >
-                    Authorize Account
+                    Platform review pending
                   </Button>
                 ) : (
                   <Button
